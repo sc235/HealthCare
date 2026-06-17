@@ -1,0 +1,69 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   // "PATIENT" | "DOCTOR" | "ADMIN"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  patientProfile PatientProfile?
+  doctorProfile  DoctorProfile?
+}
+
+model PatientProfile {
+  id           String        @id @default(uuid())
+  userId       String        @unique
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phoneNumber  String?
+  dateOfBirth  DateTime?
+  gender       String?       // "M" | "F"
+  bloodGroup   String?       // "A+", "O-", etc.
+  appointments Appointment[]
+}
+
+model DoctorProfile {
+  id             String         @id @default(uuid())
+  userId         String         @unique
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialty      String         // e.g. "Généraliste", "Pédiatre", "Cardiologue"
+  location       String         // e.g. "Dakar Plateau", "Fann", "Almadies", "Mermoz"
+  bio            String?
+  avatarUrl      String?
+  phoneNumber    String?
+  availabilities Availability[]
+  appointments   Appointment[]
+}
+
+model Availability {
+  id              String        @id @default(uuid())
+  doctorProfileId String
+  doctorProfile   DoctorProfile @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  dayOfWeek       Int           // 0 = Dimanche, 1 = Lundi, etc.
+  startTime       String        // "09:00"
+  endTime         String        // "17:00"
+  slotDuration    Int           @default(30) // in minutes
+}
+
+model Appointment {
+  id               String         @id @default(uuid())
+  patientProfileId String
+  patientProfile   PatientProfile @relation(fields: [patientProfileId], references: [id], onDelete: Cascade)
+  doctorProfileId  String
+  doctorProfile    DoctorProfile  @relation(fields: [doctorProfileId], references: [id], onDelete: Cascade)
+  dateTime         DateTime
+  status           String         // "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED"
+  reason           String?
+  notes            String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+}
